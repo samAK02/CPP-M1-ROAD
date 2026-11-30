@@ -17,7 +17,7 @@ int main(int argc, char** argv) {
     Graph g = readNetwork(filename);
     makeResidual(g);
 
-
+    EliminationCircuit(g);  // pour éliminer les circuits de coûts négatifs
     int valid = validation(g);
 
     if (valid != -1) {
@@ -27,7 +27,7 @@ int main(int argc, char** argv) {
         cout << "Solution INVALIDE";
     }
 
-    cout << ", cout = " << valid << endl;
+    cout << "coût de la solution = " << valid << endl;
 
     return 0;
 }
