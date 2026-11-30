@@ -45,7 +45,7 @@ int main(int argc, char** argv){
             if(i + 1 < n) cout << " -> ";
         }
         cout<<endl;
-        cout<<"les plus courts chemins ne sont pas dÃ©finis"<<endl;
+        cout<<"les plus courts chemins ne sont pas définis"<<endl;
     
     }else{
 
