@@ -5,60 +5,29 @@
 #include <algorithm>
 #include "Graph.hpp"
 
-using namespace std;
 
+int main(int argc, char** argv) {
 
-int main(int argc, char** argv){
     if(argc == 1){
         cout<<"veuillez entrer le fichier de votre instance: "<<endl;
+        return 1;
     } 
 
     string filename= argv[1];
-    Graph g = readGraph(filename);
-
-    printGraph(g);
-
-    cout << "nous allons faire le parcours en profondeur de ce graphe: " << endl;
-    int s;
-    cout << "veuillez entrer votre sommet de dÃ©part: ";
-    cin >> s;
+    Graph g = readNetwork(filename);
+    makeResidual(g);
 
 
-    vector<int> pred;
-    vector<float> dist;
+    int valid = validation(g);
 
-    cout<<"nous allons maintenant faire la mÃªme chose mais avec l'algorithme de Bellman Ford"<<endl;
-    int x = BellmanFord(g,s,dist,pred);
-    if(x!= -1){
-        cout<<"il y a un circuit absorbant et le sommet : "<< x <<" en fait partie"<< endl;
-        vector<int> circuit;
-        
-        circuit.push_back(x);
-        for(int y = pred[x]; y != x; y = pred[y]) circuit.push_back(y);
-        reverse(circuit.begin(), circuit.end());
-        circuit.push_back(x);
-
-        cout<<"circuit: ";
-        int n = circuit.size();
-        for(int i =0; i<n; i++){
-            cout<<circuit[i];
-            if(i + 1 < n) cout << " -> ";
-        }
-        cout<<endl;
-        cout<<"les plus courts chemins ne sont pas définis"<<endl;
-    
-    }else{
-
-        for(int v = 0; v < g.nbNodes; v++){
-            cout << "distance de " << s << " Ã  " << v << " : ";
-            if(dist[v] == numeric_limits<float>::max()) cout << "inaccessible";
-            else cout << dist[v];
-            cout << endl;
-        }
+    if (valid != -1) {
+        cout << "Solution valide";
+    }
+    else {
+        cout << "Solution INVALIDE";
     }
 
-    cout<<"nous allons faire le test de l'algorithme d'Ã©limination de circuits"<<endl;
-    
-    
+    cout << ", cout = " << valid << endl;
+
     return 0;
 }
