@@ -82,7 +82,7 @@ Graph readGraph(string filename){
         int nbNodes, nbArcs;
         infile>> nbNodes >> nbArcs;
 
-        Graph g = initGraph(nbNodes +2, nbArcs);
+        Graph g = initGraph(nbNodes, nbArcs);
         
 
         for(int i =0; i<nbArcs; i++){
@@ -110,7 +110,6 @@ int BellmanFord(Graph& g, int s, vector<float>& dist, vector<int>& pred){
     pred.assign(n, -1);
     dist[s] = 0;
     vector<bool> temp(n,false) ;  
-
 
 
     queue<int> L;
@@ -162,7 +161,7 @@ Graph readNetwork(string filename){
         int nbNodes, nbArcs;
         infile>>nbNodes>>nbArcs>>ws;
         
-        Graph network = initGraph(nbNodes, nbArcs);
+        Graph network = initGraph(nbNodes +2, nbArcs);
         network.s = nbNodes;
         network.t = nbNodes +1;
 
@@ -173,7 +172,7 @@ Graph readNetwork(string filename){
             if( stock > 0){
                 addNetworkArc(network, network.s, sommet, 0, stock, 0);
             }else if(stock < 0){
-                // faut prendre en compte le fait que ça soit négatif quand 
+                // ici nous mettrons " -stock" car  
                 addNetworkArc(network, sommet, network.t, 0, -stock, 0);
             }   
         }
@@ -205,13 +204,9 @@ void makeResidual(Graph& g){ // à modifier
     for(int i = 0; i < m; i++){
         if(g.arcs[i].indx != -1) continue;
 
-
         int s = g.arcs[i].start;
         int e = g.arcs[i].end;
-        int found = -1;
-
-        
-        // on crée l'arc inverse (e -> s)
+  
         Arc inv;
         inv.start = e;
         inv.end = s;
@@ -263,8 +258,8 @@ void augmenteFlow(Graph& g, int s, int t,  vector<int>& pred, int delta){
         Arc& a = g.arcs[i];
         Arc& inverse = g.arcs[a.indx];
 
-        a.capRes += delta;
-        inverse.capRes -= delta;
+        a.capRes -= delta; // si on envoie du flow via l'arc directe, sa capacité résiduelle va baisser
+        inverse.capRes += delta; // et par conséquent, la capacité résiduelle de l'arc inverse augmente 
 
         if(!a.isInv){
             a.flow += delta;
@@ -313,14 +308,20 @@ int EdmondsKarp(Graph& g,int s, int t){
             i = v;
             if( i == t){
                 int delta = computeDelta(g, s, t, pred);
-                augmentFlow(g, s, t, pred, delta);
+                augmenteFlow(g, s, t, pred, delta);
                 x+=delta;
                 i =s;
             }
         }else{
+            int mn = n;
+            for(int idx : g.nodes[i]){
+                const Arc& a = g.arcs[idx];
+                if(a.capRes > 0) mn = min(mn, dist[a.end] + 1);
+            }
+            dist[i] = mn;
            
             if(i != s){
-                i = pred[i];
+                i = g.arcs[pred[i]].start;
             }
         }
     } 
@@ -354,20 +355,15 @@ vector<int> reverseBfs(Graph& g, int t){
 
 void EliminationCircuit(Graph& g){
     makeResidual(g); // on part du principe qu'on a pas déjà de graphes résiduels, mais qu'on ai juste un graphe, donc on lui créer son graphe résiduel
-    int n = g.nbNodes;
-    int m = g.arcs.size();
     vector<int> pred;
     vector<float> dist;
     int s = g.s;
     int t = g.t;
 
-    int maxflow = EdmondsKarp(g,s,t);
-
     //on va identidier les circuits de coûts négatifs
     int x = BellmanFord(g,s,dist, pred);
     while(x != -1){
         vector<int> circuit;
-        int x =  BellmanFord(g,s,dist, pred);
         circuit.push_back(x);
         for(int y = pred[x]; y != x; y = pred[y]){
             circuit.push_back(y);
@@ -375,7 +371,7 @@ void EliminationCircuit(Graph& g){
         reverse(circuit.begin(), circuit.end());
         circuit.push_back(x);
         
-        // on va éliminer le circuit de coût négatif dans G[x]
+        // on va éliminer le circuit de coût négatif dans G[x] A MODIFIER PARCE QUE CIRCUIT.FRONT NE VA RIEN DONNER IDEM POUR BACK
         int delta = computeDelta(g,circuit.front(), circuit.back(), pred);
         // màj du Graph résiduel 
         augmenteFlow(g,circuit.front(), circuit.back(), pred, delta);
@@ -385,6 +381,35 @@ void EliminationCircuit(Graph& g){
 // cette fonction retourne le coût de la solution si c'est réalisable et -1 si ça ne l'est pas
 int validation(Graph& g){
     int total_cost = 0;
-    
+
+    // il faut faire la partie où on vérifie la contrainte de conservation de flot
+
+    // vérification si le flot est réalisable, flot max de S vers T, doit saturer tous les arcs de S
+    int totalProd = 0;
+    for(int v = 0; v < g.nbNodes; v++){
+        if(g.stockage[v] > 0) {
+            totalProd += g.stockage[v];
+        }
+    } 
+    int maxflow = EdmondsKarp(g, g.s, g.t);
+    if(maxflow != totalProd){
+        cout << "Pas de flot realisable (flot max = " << maxflow << ", production = " << totalProd << ")" << endl;
+        return -1 ;
+    }
+
+
+    // vérification que les contraintes de capacité
+    for(const Arc& a : g.arcs){
+        if(a.flow < a.MinCap || a.flow > a.MaxCap){
+            cout<<"La capacité n'est pas respectée dans l'arc" << a.start << "-> " << a.end <<endl;
+            return -1;
+        }
+
+        total_cost += a.flow * a.cost; 
+    }
+
+    return total_cost;
+
+
 }
 
