@@ -17,6 +17,7 @@ Graph initGraph(int nbNodes, int nbArcs){
     g.nbNodes = nbNodes;
     g.nbArcs = 0;
     g.nodes.resize(nbNodes);
+    g.stockage.assign(nbNodes, 0);
 
     return g;
 }
@@ -33,7 +34,6 @@ void addArc(Graph& g, int n1, int n2, int cost){
 
     g.arcs.push_back(arc);
     g.nbArcs ++;
-
     g.nodes[n1].push_back(g.arcs.size()-1); 
     
 }
@@ -67,51 +67,23 @@ void printGraph(Graph& g){
             if (a.indx >= 0 && a.indx < n){
                     const Arc& inv = g.arcs[a.indx];
                     bool ok = (inv.start == a.end) && (inv.end == a.start) && (inv.indx == i);
-                    if (!ok) cout << "  <-- ERREUR: incoherence avec l'arc inverse";
+                    if (!ok) cout << "   incoherence avec l'arc inverse";
                 } else if (a.indx != -1) {
-                    cout << "  <-- ERREUR: indx hors limites";
+                    cout << "  indx hors limites";
                 }
                 cout << endl;
             }
 }
 
-
-vector<int> DFS(Graph& g, int s){
-    if (s > g.nbNodes - 1 || s < 0){
-        cout << "Sommet inexistant dans le graphe! " << endl;
-        return {};
-    }
-    vector<bool> visited(g.nbNodes, false);
-    vector<int> parent(g.nbNodes, -1);
-    vector<int> ordre;
-    stack<int> F;
-    visited[s] = true;
-    F.push(s);
-
-    while (!F.empty()){
-        int u = F.top();
-        ordre.push_back(u);
-        F.pop();
-        for (int i : g.nodes[u]){
-            int v = g.arcs[i].end;
-            if (!visited[v]){
-                visited[v] = true;
-                parent[v] = u;
-                F.push(v);
-            }
-        }
-    }
-    return ordre;
-}
-
-Graph readGraph(string filename){
+Graph readGraph(string filename){ 
     fstream infile(filename);
 
     if(infile){
         int nbNodes, nbArcs;
         infile>> nbNodes >> nbArcs;
 
-        Graph g = initGraph(nbNodes, nbArcs);
+        Graph g = initGraph(nbNodes +2, nbArcs);
+        
 
         for(int i =0; i<nbArcs; i++){
             int n1, n2, cost;
@@ -129,73 +101,7 @@ Graph readGraph(string filename){
     }
 }
 
-
-void DijkstraVec(Graph& g, int s, vector<float>& dist, vector<int>& pred){
-    const float inf = numeric_limits<float>::max();
-    int n = g.nbNodes;
-    dist.assign(n, inf);
-    pred.assign(n, -1);
-    vector<bool> definitif(n, false);
-
-    dist[s] = 0;
-    for(int k=0; k<n ; k++){
-        int u =-1;
-        for(int v=0; v<n; v++){
-            if(!definitif[v] && (u == -1 ||dist[v] < dist[u])){
-                u = v;
-            }
-        }
-        if(dist[u] == inf || u ==-1){
-            break;
-        }
-        definitif[u] = true;
-
-        for(int i : g.nodes[u]){
-            const Arc& a = g.arcs[i];
-            if(dist[u] + a.cost < dist[a.end]){
-                dist[a.end] = dist[u] + a.cost;
-                pred[a.end] = u;
-            }
-        }
-    }
-}
-
-bool checkCondDijkstra(Graph& g){
-    int m = g.arcs.size();
-    for(int i=0; i<m; i++){
-        const Arc& a = g.arcs[i];
-        if (a.cost <0){
-            return false;
-            break;
-        }
-    }return true;
-}
-
-void DijkstraTas(Graph& g, int s, vector<float>& dist, vector<int>& pred){
-    const float inf = std::numeric_limits<float>::max();
-    int n = g.nbNodes;
-    dist.assign(n, inf);
-    pred.assign(n, -1);
-
-    dist[s] = 0;
-    priority_queue<pair<float,int>, vector<pair<float,int>>, greater<pair<float,int>>> pq;
-    pq.push({0, s});
-    while(!pq.empty()){
-        float d = pq.top().first;
-        int u = pq.top().second;
-
-        pq.pop();
-        if(d> dist[u]) continue;
-        for(int i : g.nodes[u]){
-            const Arc& a = g.arcs[i];
-            if(dist[u] + a.cost < dist[a.end]){
-                dist[a.end] = dist[u] + a.cost;
-                pred[a.end] = u;
-                pq.push({dist[a.end], a.end});
-            }
-        }
-    }
-}
+// à modifier 
 
 int BellmanFord(Graph& g, int s, vector<float>& dist, vector<int>& pred){
     const float inf = std::numeric_limits<float>::max();
@@ -203,31 +109,33 @@ int BellmanFord(Graph& g, int s, vector<float>& dist, vector<int>& pred){
     dist.assign(n, inf);
     pred.assign(n, -1);
     dist[s] = 0;
+    vector<bool> temp(n,false) ;  
 
-    for(int i = 0; i<n; i++){
-        int dernier = -1;
-        for(const Arc& a : g.arcs ){
-            if(dist[a.start] == inf ) continue;
-            if (dist[a.start] + a.cost < dist[a.end]){
-                dist[a.end] = dist[a.start] + a.cost;
-                pred[a.end] = a.start; 
-                dernier = a.end;
+
+
+    queue<int> L;
+    L.push(s);
+    while(!L.empty()){
+        int u = L.front();
+        temp[u] = true;
+        L.pop();
+        temp[u] = false;
+
+        for(int j =0; j<g.nodes[u].size(); j++){
+            Arc& a = g.arcs[j];
+            if(dist[j] > dist[u]+ a.cost){
+                dist[j] = dist[u] + a.cost;
+                pred[j] = u;
+                if(temp[j] == false){
+                    L.push(j);
+                }
             }
-        }
-        if(dernier == -1) return -1;
-
-        if(i == n-1){
-            int x = dernier;
-            for(int k =0; k<n; k++ ){
-                x = pred[x];
-  
-            }return x;
         }
     }
     return -1;
 }
 
-void addNetworkArc(Graph& g, int start, int end, int cap){
+void addNetworkArc(Graph& g, int start, int end, int MinCap, int MaxCap, int cost){
     
     if( (start<0 || start> (g.nbNodes -1) ) || ((end<0 || end> (g.nbNodes -1) ) )){
         cout<<"les sommets n'existent pas dans le graphe"<<endl;
@@ -236,8 +144,10 @@ void addNetworkArc(Graph& g, int start, int end, int cap){
     Arc arc;
     arc.start = start;
     arc.end = end;
-    arc.cap = cap;
-    arc.cost = 0;
+    arc.cap = MaxCap; // je ne vois pas d'autres solutions pour ça
+    arc.MinCap = MinCap;
+    arc.MaxCap = MaxCap;
+    arc.cost = cost;
     arc.flow = 0;
 
     g.arcs.push_back(arc);
@@ -245,8 +155,7 @@ void addNetworkArc(Graph& g, int start, int end, int cap){
 
     g.nodes[start].push_back(g.arcs.size()-1);
 }
-
-Graph readNetwork(string filename){
+Graph readNetwork(string filename){ 
     
     fstream infile(filename);
     if(infile){
@@ -254,11 +163,25 @@ Graph readNetwork(string filename){
         infile>>nbNodes>>nbArcs>>ws;
         
         Graph network = initGraph(nbNodes, nbArcs);
-        
-        for(int i =0; i<nbArcs; i++){
-            int n1, n2, cap;
-            infile>> n1 >> n2>> cap>> ws;
-            addNetworkArc(network, n1, n2, cap);
+        network.s = nbNodes;
+        network.t = nbNodes +1;
+
+        for(int i = 1; i<nbNodes +1; i++){
+            int sommet, stock;
+            infile >> sommet>>stock;
+            network.stockage[sommet] = stock;
+            if( stock > 0){
+                addNetworkArc(network, network.s, sommet, 0, stock, 0);
+            }else if(stock < 0){
+                // faut prendre en compte le fait que ça soit négatif quand 
+                addNetworkArc(network, sommet, network.t, 0, -stock, 0);
+            }   
+        }
+
+        for(int i =nbNodes; i<nbArcs; i++){
+            int n1, n2, MinCap, MaxCap, cost;
+            infile>> n1 >> n2>> MinCap >> MaxCap >> cost >> ws;
+            addNetworkArc(network, n1, n2,  MinCap, MaxCap, cost); 
         }
 
         return network;   
@@ -270,7 +193,7 @@ Graph readNetwork(string filename){
     }
 }
 
-void makeResidual(Graph& g){
+void makeResidual(Graph& g){ // à modifier
     int m = g.arcs.size();
 
     for(int i = 0; i < m; i++){
@@ -282,46 +205,126 @@ void makeResidual(Graph& g){
     for(int i = 0; i < m; i++){
         if(g.arcs[i].indx != -1) continue;
 
+
         int s = g.arcs[i].start;
         int e = g.arcs[i].end;
         int found = -1;
 
-        // on cherche un arc initial (e -> s) non encore apparié
-        for(int j = 0; j < (int)g.nodes[e].size(); j++){
-            int k = g.nodes[e][j];
-            if(k < m && k != i && g.arcs[k].end == s && g.arcs[k].indx == -1){
-                found = k;
-                break;
-            }
+        
+        // on crée l'arc inverse (e -> s)
+        Arc inv;
+        inv.start = e;
+        inv.end = s;
+        inv.cost = -g.arcs[i].cost;
+        inv.cap = 0;
+        inv.flow = 0;
+        inv.capRes = g.arcs[i].flow; // 0 si le flot initial est nul
+        inv.isInv = true;
+        inv.indx = i;
+
+        int newIdx = g.arcs.size();
+        g.arcs.push_back(inv);
+        g.nodes[e].push_back(newIdx);
+
+        g.arcs[i].indx = newIdx; // isInv de l'arc initial reste false
+        
+    }
+    g.nbArcs = g.arcs.size(); 
+
+}
+
+
+
+int computeDelta(Graph& g, int s, int t, vector<int>& pred){
+    if (s < 0 || s >= g.nbNodes || t < 0 || t >= g.nbNodes){
+        cout << "les sommets n'existent pas dans le graphe" << endl;
+        return 0;
+    }
+
+    int delta = INT_MAX;
+    int v = t;
+    while (v != s){
+        int idx = pred[v];          // indice de l'arc qui arrive en v
+        if (idx == -1) return 0;    // pas de chemin jusqu'à s
+
+        const Arc& a = g.arcs[idx];
+        delta = min(delta, a.capRes);
+        v = a.start;                // on remonte vers le prédécesseur
+    }
+    return delta;
+}
+
+// ATTENTION à comment l'utiliser parce que ici, on s'en fout de la capacité, mais il faudra faire gaffe à l'utiliser dans l'arc inverse qui possède le bon coût 
+void augmenteFlow(Graph& g, int s, int t,  vector<int>& pred, int delta){
+
+    int v = t;
+    while(v!=s){
+        int i = pred[v];
+        Arc& a = g.arcs[i];
+        Arc& inverse = g.arcs[a.indx];
+
+        a.capRes += delta;
+        inverse.capRes -= delta;
+
+        if(!a.isInv){
+            a.flow += delta;
+            
+        }else{
+            inverse.flow -= delta;
         }
-        if(found != -1){
-            // (s,e) et (e,s) existent tous les deux dans le graphe initial
-            g.arcs[i].indx = found;
-            g.arcs[found].indx = i;
-            g.arcs[i].isInv = true;
-            g.arcs[found].isInv = true;
-        } else {
-            // on crée l'arc inverse (e -> s)
-            Arc inv;
-            inv.start = e;
-            inv.end = s;
-            inv.cost = -g.arcs[i].cost;
-            inv.cap = 0;
-            inv.flow = 0;
-            inv.capRes = g.arcs[i].flow; // 0 si le flot initial est nul
-            inv.isInv = true;
-            inv.indx = i;
+        
+        v = a.start;
+    }
+}
 
-            int newIdx = g.arcs.size();
-            g.arcs.push_back(inv);
-            g.nodes[e].push_back(newIdx);
+int findAdmissibleArc(Graph& g, vector<int>& dist, int i){
 
-            g.arcs[i].indx = newIdx; // isInv de l'arc initial reste false
+    for(int indx: g.nodes[i]){
+        const Arc a = g.arcs[indx];
+        if(a.capRes > 0 && dist[i] == dist[a.end] +1){
+            return indx;
         }
     }
-    g.nbArcs = g.arcs.size();
-    
+    return -1; // si on trouve rien 
+}
 
+
+int EdmondsKarp(Graph& g,int s, int t){
+    int n = g.nbNodes;
+    vector<int> dist = reverseBfs(g, t);
+    vector<int> pred(n, -1);
+    vector<int> admissiblePath;
+
+    // sommets qui n'atteignent pas t, on leur donne une distance de "n"
+    for (int v = 0; v < n; v++) {
+        if (dist[v] == -1){
+            dist[v] = n;
+        } 
+    }
+
+
+    int x = 0;
+    int i = s;
+    while(dist[s] <n ){
+        int j = findAdmissibleArc(g, dist, i);
+        if(j != -1){
+            int v = g.arcs[i].end;
+            pred[v] = j;
+            i = v;
+            if( i == t){
+                int delta = computeDelta(g, s, t, pred);
+                augmentFlow(g, s, t, pred, delta);
+                x+=delta;
+                i =s;
+            }
+        }else{
+           
+            if(i != s){
+                i = pred[i];
+            }
+        }
+    } 
+    return x;
 }
 
 vector<int> reverseBfs(Graph& g, int t){
@@ -349,156 +352,39 @@ vector<int> reverseBfs(Graph& g, int t){
     return dist;
 }
 
-int findAdmissibleArc(Graph& g, vector<int>& dist, int i){
-
-    for(int indx: g.nodes[i]){
-        const Arc a = g.arcs[indx];
-        if(a.capRes > 0 && dist[i] == dist[a.end] +1){
-            return indx;
-        }
-    }
-    return -1; // si on trouve rien 
-}
-
-int relabel(Graph& g, vector<int>& dist, int i){
-    int relab = g.nbNodes;   // infini si aucun arc résiduel
-
-    for(int indx : g.nodes[i]){
-        const Arc& a = g.arcs[indx];
-        if(a.capRes > 0){
-            relab = min(relab, dist[a.end] + 1);
-        }
-    }
-
-    dist[i] = relab;
-    return relab;
-}
-
-
-
-int computeDelta(Graph& g, int s, int t, vector<int>& pred){
-    if (s < 0 || s >= g.nbNodes || t < 0 || t >= g.nbNodes){
-        cout << "les sommets n'existent pas dans le graphe" << endl;
-        return 0;
-    }
-
-    int delta = INT_MAX;
-    int v = t;
-    while (v != s){
-        int idx = pred[v];          // indice de l'arc qui arrive en v
-        if (idx == -1) return 0;    // pas de chemin jusqu'à s
-
-        const Arc& a = g.arcs[idx];
-        delta = min(delta, a.capRes);
-        v = a.start;                // on remonte vers le prédécesseur
-    }
-    return delta;
-}
-
-void augmenteFlow(Graph& g, int s, int t,  vector<int>& pred, int delta){
-
-    int v = t;
-    while(v!=s){
-        int i = pred[v];
-        Arc& a = g.arcs[i];
-        Arc& inverse = g.arcs[a.indx];
-
-        a.capRes += delta;
-        inverse.capRes -= delta;
-
-        if(!a.isInv){
-            a.flow += delta;
-            
-        }else{
-            inverse.flow -= delta;
-        }
-        
-        v = a.start;
-
-        
-    }
-}
-
-int EdmondsKarp(Graph& g,int s, int t){
-    int n = g.nbNodes;
-    vector<int> dist = reverseBfs(g, t);
-    vector<int> pred(n, -1);
-    vector<int> admissiblePath;
-
-    // sommets qui n'atteignent pas t, on lui donne une distance de n
-    for (int v = 0; v < n; v++) {
-        if (dist[v] == -1){
-            dist[v] = n;
-        } 
-    }
-
-
-    int x = 0;
-    int i = s;
-    while(dist[s] <n  ){
-        int j = findAdmissibleArc(g, dist, i);
-        if(j != -1){
-            int v = g.arcs[i].end;
-            pred[v] = j;
-            i = v;
-            if( i == t){
-                int delta = computeDelta(g, s, t, pred);
-                augmentFlow(g, s, t, pred, delta);
-                x+=delta;
-                i =s;
-            }
-        }else{
-           
-            if(i != s){
-                i = pred[i];
-            }
-        }
-    } 
-    return x;
-}
-
-bool checkflow(Graph& g, int s, int t, int x){
-
+void EliminationCircuit(Graph& g){
+    makeResidual(g); // on part du principe qu'on a pas déjà de graphes résiduels, mais qu'on ai juste un graphe, donc on lui créer son graphe résiduel
     int n = g.nbNodes;
     int m = g.arcs.size();
+    vector<int> pred;
+    vector<float> dist;
+    int s = g.s;
+    int t = g.t;
 
-    for(int i = 0; i<m; i++){
-        const Arc& a = g.arcs[i];
-        if(a.flow < 0 || a.flow > a.cap){
-            return false;
-        }
-        if(a.indx >= 0 && a.indx < m){
-            if(a.flow > 0 && g.arcs[a.indx].flow > 0){
-                return false;
-            } 
-        }
-    }
+    int maxflow = EdmondsKarp(g,s,t);
 
-    for( int v =0; v<n; v++){
-        int entrant = 0, sortant = 0;
-        for(int i = 0; i<m; i++){
-            const Arc& a = g.arcs[i];
-            if(a.end == v) {
-                entrant += a.flow; 
-            }
-            if(a.start == v){
-                sortant += a.flow;
-            }
+    //on va identidier les circuits de coûts négatifs
+    int x = BellmanFord(g,s,dist, pred);
+    while(x != -1){
+        vector<int> circuit;
+        int x =  BellmanFord(g,s,dist, pred);
+        circuit.push_back(x);
+        for(int y = pred[x]; y != x; y = pred[y]){
+            circuit.push_back(y);
         }
-
-
-        if (v == s){
-            if (sortant - entrant != x) return false;
-        } else if (v == t){
-            if (entrant - sortant != x) return false;
-        } else {
-            if (entrant != sortant) return false;
-        }
-        return true;
+        reverse(circuit.begin(), circuit.end());
+        circuit.push_back(x);
+        
+        // on va éliminer le circuit de coût négatif dans G[x]
+        int delta = computeDelta(g,circuit.front(), circuit.back(), pred);
+        // màj du Graph résiduel 
+        augmenteFlow(g,circuit.front(), circuit.back(), pred, delta);
     }
 }
 
-bool getMinimumCut(Graph& g, int s, int t, vector<int>& cut){
+// cette fonction retourne le coût de la solution si c'est réalisable et -1 si ça ne l'est pas
+int validation(Graph& g){
+    int total_cost = 0;
     
 }
 
