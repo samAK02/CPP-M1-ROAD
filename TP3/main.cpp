@@ -20,48 +20,19 @@ int main(int argc, char** argv){
 
     cout << "nous allons faire le parcours en profondeur de ce graphe: " << endl;
     int s;
-    cout << "veuillez entrer votre sommet de départ: ";
+    cout << "veuillez entrer votre sommet de dÃ©part: ";
     cin >> s;
 
-    vector<int> ordre = DFS(g, s);
-    cout << "le parcours en profondeur de ce graphe est: " << endl;
-    for (size_t i = 0; i < ordre.size(); i++){
-        cout << ordre[i] << " ";
-    }
-    cout << endl;
 
     vector<int> pred;
     vector<float> dist;
-    cout<<"nous allons effectuer le calcul de plus courts chemins via l'algorithme de dijkstra"<<endl;
-    if (!checkCondDijkstra(g)){
-        cout<<"le graph contient des arcs de poids négatifs, nous ne pouvons calculer l'arborescence des plus courts chemins"<<endl;
 
-    }else{
-        
-        cout<<"Nous allons d'abord effectuer la version avec des vecteurs: "<<endl;
-        DijkstraVec(g, s, dist, pred);
-        for(int v = 0; v < g.nbNodes; v++){
-            cout << "distance de " << s << " à " << v << " : ";
-            if(dist[v] == numeric_limits<float>::max()) cout << "inaccessible";
-            else cout << dist[v];
-            cout << endl;
-        }
-        cout<<"Nous allons maintenant effectuer la version avec un tas : "<<endl;
-        DijkstraTas(g,s,dist,pred);
-        for(int v = 0; v < g.nbNodes; v++){
-            cout << "distance de " << s << " à " << v << " : ";
-            if(dist[v] == numeric_limits<float>::max()) cout << "inaccessible";
-            else cout << dist[v];
-            cout << endl;
-        }
-
-    }
-
-    cout<<"nous allons maintenant faire la même chose mais avec l'algorithme de Bellman Ford"<<endl;
-    if(BellmanFord(g,s,dist,pred) != -1){
-        cout<<"il y a un circuit absorbant et le sommet : "<< BellmanFord(g,s,dist,pred)<<" en fait partie"<< endl;
+    cout<<"nous allons maintenant faire la mÃªme chose mais avec l'algorithme de Bellman Ford"<<endl;
+    int x = BellmanFord(g,s,dist,pred);
+    if(x!= -1){
+        cout<<"il y a un circuit absorbant et le sommet : "<< x <<" en fait partie"<< endl;
         vector<int> circuit;
-        int x = BellmanFord(g,s,dist,pred);
+        
         circuit.push_back(x);
         for(int y = pred[x]; y != x; y = pred[y]) circuit.push_back(y);
         reverse(circuit.begin(), circuit.end());
@@ -74,17 +45,20 @@ int main(int argc, char** argv){
             if(i + 1 < n) cout << " -> ";
         }
         cout<<endl;
-        cout<<"les plus courts chemins ne sont pas définis"<<endl;
+        cout<<"les plus courts chemins ne sont pas dÃ©finis"<<endl;
     
     }else{
-        BellmanFord(g,s,dist,pred);
+
         for(int v = 0; v < g.nbNodes; v++){
-            cout << "distance de " << s << " à " << v << " : ";
+            cout << "distance de " << s << " Ã  " << v << " : ";
             if(dist[v] == numeric_limits<float>::max()) cout << "inaccessible";
             else cout << dist[v];
             cout << endl;
         }
     }
+
+    cout<<"nous allons faire le test de l'algorithme d'Ã©limination de circuits"<<endl;
+    
     
     return 0;
 }
