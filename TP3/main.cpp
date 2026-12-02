@@ -16,18 +16,19 @@ int main(int argc, char** argv) {
     string filename= argv[1];
     Graph g = readNetwork(filename);
     makeResidual(g);
-
+    int maxflow = EdmondsKarp(g, g.s,g.t); // pour avoir un flot réalisable
     EliminationCircuit(g);  // pour éliminer les circuits de coûts négatifs
-    int valid = validation(g);
+    int valid = validation(g); // vérification
 
     if (valid != -1) {
-        cout << "Solution valide";
+        cout << "Solution valide "<<endl;
+        cout << "coût de la solution = " << valid << endl;
     }
     else {
         cout << "Solution INVALIDE";
     }
 
-    cout << "coût de la solution = " << valid << endl;
+    
 
     return 0;
 }
